@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인플루언서 탐색기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f11;
+  --surface: #16181c;
+  --surface2: #1e2026;
+  --border: rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+  --text: #f0f0f0;
+  --text-muted: #6b7280;
+  --text-dim: #9ca3af;
+  --accent: #6ee7b7;
+  --accent2: #60a5fa;
+  --accent3: #f9a8d4;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+a { color: var(--accent2); text-decoration: none; }
+
+/* Layout */
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.main { flex: 1; padding: 2rem; max-width: 900px; }
+.logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 15px;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+  padding: 0.5rem 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+}
+.logo span { color: var(--text-muted); font-size: 11px; display: block; margin-top: 2px; letter-spacing: 0; }
+.nav-item {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-family: 'Noto Sans KR', sans-serif;
+  text-align: left;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text-dim); }
+.nav-item.on { background: var(--surface2); color: var(--text); }
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-hover); flex-shrink: 0; }
+.nav-item.on .nav-dot { background: var(--accent); }
+.nav-section { font-size: 10px; color: var(--text-muted); padding: 0.75rem 0.75rem 0.25rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+/* Tabs */
+.tab-row { display: flex; gap: 4px; background: var(--surface2); border-radius: var(--radius); padding: 4px; margin-bottom: 1.25rem; }
+.tab {
+  flex: 1; padding: 8px 12px; border-radius: 7px; font-size: 13px;
+  cursor: pointer; background: transparent; border: none; color: var(--text-muted);
+  font-family: 'Noto Sans KR', sans-serif; transition: all 0.15s;
+}
+.tab.on { background: var(--surface); color: var(--text); font-weight: 500; }
+
+/* Chips */
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.chip {
+  padding: 5px 12px; border-radius: 20px; font-size: 12px;
+  border: 1px solid var(--border); cursor: pointer; color: var(--text-muted);
+  background: transparent; font-family: 'Noto Sans KR', sans-serif; transition: all 0.15s;
+}
+.chip:hover { border-color: var(--border-hover); color: var(--text-dim); }
+.chip.on { background: rgba(110,231,183,0.1); border-color: rgba(110,231,183,0.4); color: var(--accent); }
+.chip.on-blue { background: rgba(96,165,250,0.1); border-color: rgba(96,165,250,0.4); color: var(--accent2); }
+
+/* Form elements */
+.field-label { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; display: block; }
+input[type=text], textarea, select {
+  width: 100%; padding: 9px 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 13px; color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  transition: border 0.15s;
+}
+input[type=text]:focus, textarea:focus, select:focus {
+  outline: none; border-color: rgba(110,231,183,0.4);
+}
+select option { background: var(--surface); }
+textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+/* Range row */
+.range-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.rl { font-size: 12px; color: var(--text-muted); min-width: 40px; }
+.rv { font-size: 12px; font-weight: 500; min-width: 70px; text-align: right; color: var(--accent); font-family: 'DM Mono', monospace; }
+
+/* Buttons */
+.btn-primary {
+  width: 100%; padding: 12px; border-radius: var(--radius);
+  background: var(--accent); color: #0a1a13; font-size: 14px; font-weight: 700;
+  border: none; cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+  transition: opacity 0.15s; margin-top: 1rem;
+}
+.btn-primary:hover { opacity: 0.88; }
+.btn-sm {
+  padding: 5px 12px; border-radius: var(--radius); font-size: 12px;
+  border: 1px solid var(--border); background: transparent; cursor: pointer;
+  color: var(--text-muted); font-family: 'Noto Sans KR', sans-serif; transition: all 0.15s;
+}
+.btn-sm:hover { border-color: var(--border-hover); color: var(--text-dim); background: var(--surface2); }
+
+/* Badges */
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+.b-green { background: rgba(110,231,183,0.12); color: #6ee7b7; border: 1px solid rgba(110,231,183,0.25); }
+.b-blue { background: rgba(96,165,250,0.12); color: #93c5fd; border: 1px solid rgba(96,165,250,0.25); }
+.b-amber { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+.b-pink { background: rgba(249,168,212,0.12); color: #f9a8d4; border: 1px solid rgba(249,168,212,0.25); }
+.b-gray { background: rgba(156,163,175,0.1); color: #9ca3af; border: 1px solid rgba(156,163,175,0.2); }
+
+/* Result cards */
+.result-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 12px;
+  transition: border-color 0.15s;
+}
+.result-card:hover { border-color: var(--border-hover); }
+.rc-head { display: flex; align-items: flex-start; gap: 14px; }
+.avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px; flex-shrink: 0;
+}
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.stat-box { background: var(--surface2); border-radius: 8px; padding: 10px 12px; }
+.stat-box-label { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.stat-box-val { font-size: 15px; font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+.ai-insight {
+  background: var(--surface2); border-radius: var(--radius); padding: 10px 14px;
+  font-size: 12px; color: var(--text-dim); line-height: 1.7; margin-top: 10px;
+  border-left: 2px solid rgba(110,231,183,0.3);
+}
+.ai-label { font-size: 10px; font-weight: 500; color: var(--accent); margin-bottom: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+.action-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Score bars */
+.score-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.score-bar-bg { flex: 1; height: 3px; background: var(--surface2); border-radius: 2px; }
+.score-bar-fill { height: 3px; border-radius: 2px; background: var(--accent); }
+.score-lbl { font-size: 12px; color: var(--text-muted); min-width: 110px; }
+.score-v { font-size: 12px; font-family: 'DM Mono', monospace; color: var(--accent); min-width: 28px; text-align: right; }
+
+/* Report */
+.report-wrap {
+  background: var(--surface); border: 1px solid rgba(110,231,183,0.2);
+  border-radius: var(--radius-lg); padding: 1.75rem; margin-top: 1rem;
+}
+.report-header { display: flex; align-items: center; gap: 16px; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+.report-section { margin-bottom: 1.5rem; }
+.report-section-title { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+.metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.metric-card { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; }
+.metric-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+.metric-val { font-size: 20px; font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+.metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Loading */
+.loading-wrap { padding: 2rem 0; display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: blink 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: .2s; }
+.dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100% { opacity:.15 } 40% { opacity:1 } }
+
+/* Notice */
+.notice { background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.2); border-radius: var(--radius); padding: 10px 14px; font-size: 12px; color: #d4a017; line-height: 1.6; margin-top: 8px; }
+
+/* Hint chips */
+.hint { padding: 4px 10px; border-radius: 20px; font-size: 11px; border: 1px solid var(--border); cursor: pointer; color: var(--text-muted); background: transparent; font-family: 'Noto Sans KR', sans-serif; }
+.hint:hover { border-color: var(--border-hover); color: var(--text-dim); }
+
+/* Error */
+.error-box { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: #fca5a5; line-height: 1.6; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .main { padding: 1rem; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.hidden { display: none !important; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">influencer<br><span>AI 탐색 · 분석 도구</span></div>
+    <div class="nav-section">검색</div>
+    <button class="nav-item on" onclick="gotoTab('filter')"><div class="nav-dot"></div>조건 검색</button>
+    <button class="nav-item" onclick="gotoTab('nl')"><div class="nav-dot"></div>자연어 검색</button>
+    <button class="nav-item" onclick="gotoTab('ig')"><div class="nav-dot"></div>인스타그램 분석</button>
+    <div class="nav-section" style="margin-top:auto">설정</div>
+    <button class="nav-item" onclick="openSettings()"><div class="nav-dot"></div>API 키 설정</button>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- API Key Notice -->
+    <div id="api-notice" class="card" style="border-color:rgba(251,191,36,0.3);margin-bottom:1rem">
+      <div class="card-title">시작하기 전에</div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px">Anthropic API 키를 입력하면 AI 분석 기능이 활성화됩니다.</p>
+      <label class="field-label">Anthropic API 키</label>
+      <input type="text" id="api-key-input" placeholder="sk-ant-..." style="font-family:'DM Mono',monospace;font-size:12px">
+      <button class="btn-primary" style="margin-top:8px" onclick="saveApiKey()">저장하고 시작</button>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:8px">키는 이 기기의 브라우저에만 저장되며 외부로 전송되지 않습니다. <a href="https://console.anthropic.com" target="_blank">API 키 발급 →</a></p>
+    </div>
+
+    <div id="app-content" class="hidden">
+
+      <!-- Tabs -->
+      <div class="tab-row">
+        <button class="tab on" onclick="switchTab('filter')">조건 검색</button>
+        <button class="tab" onclick="switchTab('nl')">자연어 검색</button>
+        <button class="tab" onclick="switchTab('ig')">인스타그램 분석</button>
+      </div>
+
+      <!-- ── Tab: Filter ── -->
+      <div id="tab-filter">
+        <div class="card">
+          <div class="card-title">플랫폼</div>
+          <div class="chip-wrap">
+            <button class="chip on" onclick="toggleChip(this)">유튜브</button>
+            <button class="chip" onclick="toggleChip(this)">인스타그램</button>
+            <button class="chip" onclick="toggleChip(this)">틱톡</button>
+            <button class="chip" onclick="toggleChip(this)">페이스북</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">카테고리 / 니치</div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="toggleChip(this)">뷰티·메이크업</button>
+            <button class="chip" onclick="toggleChip(this)">스킨케어</button>
+            <button class="chip" onclick="toggleChip(this)">패션·스타일</button>
+            <button class="chip" onclick="toggleChip(this)">게임</button>
+            <button class="chip" onclick="toggleChip(this)">요리·푸드</button>
+            <button class="chip" onclick="toggleChip(this)">피트니스·운동</button>
+            <button class="chip" onclick="toggleChip(this)">여행</button>
+            <button class="chip" onclick="toggleChip(this)">테크·IT</button>
+            <button class="chip" onclick="toggleChip(this)">육아·가족</button>
+            <button class="chip" onclick="toggleChip(this)">반려동물</button>
+            <button class="chip" onclick="toggleChip(this)">금융·재테크</button>
+            <button class="chip" onclick="toggleChip(this)">교육·자기계발</button>
+            <button class="chip" onclick="toggleChip(this)">엔터·예능</button>
+            <button class="chip" onclick="toggleChip(this)">라이프스타일</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">인플루언서 규모</div>
+          <div class="chip-wrap" style="margin-bottom:6px">
+            <button class="chip" onclick="toggleChip(this)">나노 (1천~1만)</button>
+            <button class="chip" onclick="toggleChip(this)">마이크로 (1만~10만)</button>
+            <button class="chip" onclick="toggleChip(this)">매크로 (10만~100만)</button>
+            <button class="chip" onclick="toggleChip(this)">메가 (100만+)</button>
+          </div>
+          <p style="font-size:11px;color:var(--text-muted)">마이크로 인플루언서는 참여율이 높고 비용 효율이 좋아 중소기업에 추천</p>
+          <div class="divider"></div>
+          <div class="card-title">팔로워 수 범위</div>
+          <div class="range-row"><span class="rl">최소</span><input type="range" min="0" max="6" step="1" value="1" id="fmin" oninput="updF()"><span class="rv" id="fmin-v">1만</span></div>
+          <div class="range-row"><span class="rl">최대</span><input type="range" min="0" max="6" step="1" value="4" id="fmax" oninput="updF()"><span class="rv" id="fmax-v">100만</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">참여율 (Engagement Rate) 최소</div>
+          <div class="range-row"><span class="rl">최소</span><input type="range" min="1" max="15" step="1" value="3" id="eng" oninput="updE()"><span class="rv" id="eng-v">3%</span></div>
+          <p style="font-size:11px;color:var(--text-muted)">평균 1~3% / 우수 3~6% / 매우 우수 6%+</p>
+        </div>
+        <div class="card">
+          <div class="card-title">지역 / 언어</div>
+          <div class="chip-wrap">
+            <button class="chip on" onclick="toggleChip(this)">한국어·국내</button>
+            <button class="chip" onclick="toggleChip(this)">영어·글로벌</button>
+            <button class="chip" onclick="toggleChip(this)">일본어</button>
+            <button class="chip" onclick="toggleChip(this)">중국어</button>
+            <button class="chip" onclick="toggleChip(this)">동남아</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">콘텐츠 형식</div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="toggleChip(this)">숏폼 (릴스·쇼츠)</button>
+            <button class="chip" onclick="toggleChip(this)">장편 영상</button>
+            <button class="chip" onclick="toggleChip(this)">이미지·사진</button>
+            <button class="chip" onclick="toggleChip(this)">라이브</button>
+            <button class="chip" onclick="toggleChip(this)">스토리</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">광고 이력</div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="toggleChip(this)">브랜드 협업 경험 있음</button>
+            <button class="chip" onclick="toggleChip(this)">광고 빈도 낮음</button>
+            <button class="chip" onclick="toggleChip(this)">PPL 친화적</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">마케팅 목적</div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="toggleChip(this)">브랜드 인지도 제고</button>
+            <button class="chip" onclick="toggleChip(this)">제품 리뷰·체험</button>
+            <button class="chip" onclick="toggleChip(this)">구매 전환 유도</button>
+            <button class="chip" onclick="toggleChip(this)">앱·서비스 홍보</button>
+            <button class="chip" onclick="toggleChip(this)">이벤트·캠페인</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">예상 협업 예산</div>
+          <div class="chip-wrap">
+            <button class="chip" onclick="toggleChip(this)">50만원 미만</button>
+            <button class="chip" onclick="toggleChip(this)">50~200만원</button>
+            <button class="chip" onclick="toggleChip(this)">200~500만원</button>
+            <button class="chip" onclick="toggleChip(this)">500만원 이상</button>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="runFilterSearch()">AI로 인플루언서 분석 시작</button>
+      </div>
+
+      <!-- ── Tab: NL ── -->
+      <div id="tab-nl" class="hidden">
+        <div class="card">
+          <div class="card-title">원하는 인플루언서를 자유롭게 설명해주세요</div>
+          <textarea id="nl-input" placeholder="예: 20~30대 여성을 타깃으로 하는 스킨케어 마이크로 인플루언서, 진정성 있는 리뷰 스타일, 참여율 5% 이상, 국내 활동 중인 분으로 찾아주세요. 예산은 100만원 이하입니다."></textarea>
+          <div class="chip-wrap" style="margin-top:8px">
+            <button class="hint" onclick="fillHint(0)">뷰티 마이크로, 진정성 리뷰</button>
+            <button class="hint" onclick="fillHint(1)">게임 유튜버, 10만~50만</button>
+            <button class="hint" onclick="fillHint(2)">요리 숏폼, 높은 참여율</button>
+            <button class="hint" onclick="fillHint(3)">글로벌 영어권 인플루언서</button>
+            <button class="hint" onclick="fillHint(4)">육아 맘, PPL 경험</button>
+          </div>
+          <div class="divider"></div>
+          <div class="grid2">
+            <div><label class="field-label">플랫폼</label>
+              <select id="nl-plat"><option>전체</option><option>유튜브</option><option>인스타그램</option><option>틱톡</option></select>
+            </div>
+            <div><label class="field-label">예산</label>
+              <select id="nl-budget"><option>제한없음</option><option>50만원 미만</option><option>50~200만원</option><option>200~500만원</option><option>500만원 이상</option></select>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="runNlSearch()">AI 분석 시작</button>
+        </div>
+      </div>
+
+      <!-- ── Tab: Instagram ── -->
+      <div id="tab-ig" class="hidden">
+        <div class="card">
+          <div class="card-title">인스타그램 계정 입력</div>
+          <label class="field-label">계정 아이디 또는 URL</label>
+          <input type="text" id="ig-input" placeholder="@계정아이디 또는 https://instagram.com/계정명">
+          <div class="notice">인스타그램은 공식 API 제한으로 자동 데이터 수집이 불가합니다. 계정 아이디를 입력하시면 Claude AI가 공개 정보 기반으로 분석 리포트를 작성합니다. 정확한 수치가 필요하다면 아래 기본 정보를 직접 입력해 주세요.</div>
+          <div class="divider"></div>
+          <div class="card-title">알고 있는 기본 정보 (선택)</div>
+          <div class="grid2" style="margin-bottom:10px">
+            <div><label class="field-label">팔로워 수</label><input type="text" id="ig-followers" placeholder="예: 45000"></div>
+            <div><label class="field-label">평균 좋아요 수</label><input type="text" id="ig-likes" placeholder="예: 2000"></div>
+          </div>
+          <div class="grid2" style="margin-bottom:10px">
+            <div><label class="field-label">평균 댓글 수</label><input type="text" id="ig-comments" placeholder="예: 150"></div>
+            <div><label class="field-label">주요 카테고리</label>
+              <select id="ig-cat">
+                <option>선택 안함</option><option>뷰티·메이크업</option><option>패션</option><option>게임</option><option>요리·푸드</option><option>피트니스</option><option>여행</option><option>테크·IT</option><option>라이프스타일</option><option>육아</option><option>기타</option>
+              </select>
+            </div>
+          </div>
+          <label class="field-label">추가 참고 정보 (선택)</label>
+          <textarea id="ig-extra" style="min-height:60px" placeholder="예: 광고 게시물 빈도, 타깃 연령대, 주요 활동 시간대 등 알고 있는 정보를 자유롭게 입력"></textarea>
+          <button class="btn-primary" onclick="runIgAnalysis()">AI 분석 리포트 생성</button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="loading-wrap" class="hidden">
+        <div class="loading-wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span id="loading-msg">AI가 분석하는 중...</span></div>
+      </div>
+
+      <!-- Error -->
+      <div id="error-wrap" class="hidden">
+        <div class="error-box" id="error-msg"></div>
+      </div>
+
+      <!-- Results -->
+      <div id="results-wrap" class="hidden">
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px" id="result-meta"></p>
+        <div id="result-list"></div>
+      </div>
+
+      <!-- Report -->
+      <div id="report-wrap" class="hidden">
+        <div class="report-wrap">
+          <div class="report-header">
+            <div class="avatar" id="rep-avatar"></div>
+            <div style="flex:1">
+              <p style="font-size:17px;font-weight:500" id="rep-name"></p>
+              <p style="font-size:12px;color:var(--text-muted)" id="rep-handle"></p>
+              <div style="margin-top:6px" id="rep-badges"></div>
+            </div>
+            <button class="btn-sm" onclick="closeReport()">닫기</button>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">핵심 수치</div>
+            <div class="metric-grid" id="rep-metrics"></div>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">마케팅 적합도</div>
+            <div id="rep-scores"></div>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">AI 종합 분석</div>
+            <div class="ai-insight" id="rep-ai"></div>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">타깃 오디언스</div>
+            <div class="ai-insight" id="rep-audience"></div>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">협업 전략 제안</div>
+            <div class="ai-insight" id="rep-collab"></div>
+          </div>
+          <div class="report-section">
+            <div class="report-section-title">예상 협업 비용</div>
+            <div class="ai-insight" id="rep-cost"></div>
+          </div>
+          <div class="action-row">
+            <button class="btn-sm" onclick="copyReport()">리포트 텍스트 복사</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /app-content -->
+  </main>
+</div>
+
+<script>
+const fLabels = ['1천','1만','5만','10만','50만','100만','500만+'];
+let currentReportData = null;
+let apiKey = '';
+
+function saveApiKey() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k || !k.startsWith('sk-ant-')) {
+    alert('올바른 Anthropic API 키를 입력해주세요 (sk-ant-로 시작)');
+    return;
+  }
+  apiKey = k;
+  sessionStorage.setItem('ant_key', k);
+  document.getElementById('api-notice').classList.add('hidden');
+  document.getElementById('app-content').classList.remove('hidden');
+}
+
+function openSettings() {
+  document.getElementById('api-notice').classList.remove('hidden');
+  document.getElementById('app-content').classList.add('hidden');
+}
+
+function gotoTab(t) {
+  switchTab(t);
+  document.querySelectorAll('.nav-item').forEach((el, i) => {
+    el.classList.toggle('on', ['filter','nl','ig','settings'][i] === t);
+  });
+}
+
+function switchTab(t) {
+  ['filter','nl','ig'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('hidden', id !== t);
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('on', ['filter','nl','ig'][i] === t);
+  });
+  hideResults();
+}
+
+function hideResults() {
+  ['results-wrap','report-wrap','loading-wrap','error-wrap'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+}
+
+function toggleChip(el) { el.classList.toggle('on'); }
+function updF() {
+  document.getElementById('fmin-v').textContent = fLabels[+document.getElementById('fmin').value];
+  document.getElementById('fmax-v').textContent = fLabels[+document.getElementById('fmax').value];
+}
+function updE() { document.getElementById('eng-v').textContent = document.getElementById('eng').value + '%'; }
+
+const hints = [
+  '20~30대 여성 타깃 스킨케어 마이크로 인플루언서, 진정성 리뷰 스타일, 참여율 5% 이상, 국내, 예산 100만원 이하',
+  '게임 유튜버, 구독자 10만~50만, 리뷰·플레이 영상 위주, 국내 남성 시청자 많은 채널',
+  '요리 숏폼 크리에이터, 릴스 위주, 참여율 높고 팔로워 밀도 좋은 계정, 5만 이하',
+  '영어권 인플루언서, 글로벌 진출 목적, 뷰티 또는 라이프스타일, 팔로워 10만 이상',
+  '국내 육아 맘 인플루언서, PPL 및 협찬 경험 있음, 인스타그램 또는 유튜브, 5만~30만'
+];
+function fillHint(i) { document.getElementById('nl-input').value = hints[i]; }
+
+function buildFilterPrompt() {
+  const plats = [...document.querySelectorAll('#tab-filter .chip.on')].map(c => c.textContent.trim());
+  const fMin = fLabels[+document.getElementById('fmin').value];
+  const fMax = fLabels[+document.getElementById('fmax').value];
+  const eng = document.getElementById('eng').value;
+  return `당신은 인플루언서 마케팅 전문가입니다. 다음 조건에 맞는 인플루언서 프로필 3개를 분석하고 상세 리포트를 JSON으로 작성하세요.
+
+조건:
+- 선택된 항목: ${plats.join(', ') || '전체'}
+- 팔로워 수: ${fMin} ~ ${fMax}
+- 최소 참여율: ${eng}%
+
+반드시 아래 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{
+  "results": [
+    {
+      "name": "이름",
+      "handle": "@아이디",
+      "platform": "플랫폼",
+      "category": "카테고리",
+      "followers": "팔로워수",
+      "engagement": "참여율%",
+      "growth": "월 성장률",
+      "avgViews": "평균조회수",
+      "fitScore": 숫자(0-100),
+      "badges": ["뱃지1","뱃지2"],
+      "metrics": [{"label":"지표명","value":"값","sub":"부연"}],
+      "scores": [{"label":"항목","value":숫자}],
+      "aiSummary": "AI 요약 2~3문장",
+      "audience": "타깃 오디언스 분석",
+      "collab": "협업 전략 제안",
+      "cost": "예상 협업 비용"
+    }
+  ],
+  "summary": "검색 결과 요약 한 문장"
+}`;
+}
+
+function buildNlPrompt() {
+  const query = document.getElementById('nl-input').value.trim();
+  const plat = document.getElementById('nl-plat').value;
+  const budget = document.getElementById('nl-budget').value;
+  if (!query) return null;
+  return `당신은 인플루언서 마케팅 전문가입니다. 다음 요청에 맞는 인플루언서 프로필 3개를 분석하고 상세 리포트를 JSON으로 작성하세요.
+
+요청: "${query}"
+플랫폼: ${plat}
+예산: ${budget}
+
+반드시 아래 JSON 형식으로만 응답하세요 (마크다운 코드블록 없이):
+{
+  "results": [
+    {
+      "name": "이름",
+      "handle": "@아이디",
+      "platform": "플랫폼",
+      "category": "카테고리",
+      "followers": "팔로워수",
+      "engagement": "참여율%",
+      "growth": "월 성장률",
+      "avgViews": "평균조회수",
+      "fitScore": 숫자(0-100),
+      "badges": ["뱃지1","뱃지2"],
+      "metrics": [{"label":"지표명","value":"값","sub":"부연"}],
+      "scores": [{"label":"항목","value":숫자}],
+      "aiSummary": "AI 요약 2~3문장",
+      "audience": "타깃 오디언스 분석",
+      "collab": "협업 전략 제안",
+      "cost": "예상 협업 비용"
+    }
+  ],
+  "summary": "검색 결과 요약 한 문장"
+}`;
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 2000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'API 오류가 발생했습니다');
+  }
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+function startLoading(msg) {
+  hideResults();
+  document.getElementById('loading-msg').textContent = msg || 'AI가 분석하는 중...';
+  document.getElementById('loading-wrap').classList.remove('hidden');
+}
+
+function showError(msg) {
+  document.getElementById('loading-wrap').classList.add('hidden');
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-wrap').classList.remove('hidden');
+}
+
+async function runFilterSearch() {
+  startLoading('조건을 분석하고 인플루언서를 탐색하는 중...');
+  try {
+    const prompt = buildFilterPrompt();
+    const text = await callClaude(prompt);
+    const clean = text.replace(/```json|```/g, '').trim();
+    const data = JSON.parse(clean);
+    showResults(data);
+  } catch(e) {
+    showError('오류: ' + e.message);
+  }
+}
+
+async function runNlSearch() {
+  const query = document.getElementById('nl-input').value.trim();
+  if (!query) { alert('검색어를 입력해주세요'); return; }
+  startLoading('요청을 이해하고 적합한 인플루언서를 찾는 중...');
+  try {
+    const prompt = buildNlPrompt();
+    const text = await callClaude(prompt);
+    const clean = text.replace(/```json|```/g, '').trim();
+    const data = JSON.parse(clean);
+    showResults(data);
+  } catch(e) {
+    showError('오류: ' + e.message);
+  }
+}
+
+async function runIgAnalysis() {
+  const acct = document.getElementById('ig-input').value.trim();
+  if (!acct) { alert('계정 아이디 또는 URL을 입력해주세요'); return; }
+  startLoading('인스타그램 계정을 분석하는 중...');
+  const followers = document.getElementById('ig-followers').value;
+  const likes = document.getElementById('ig-likes').value;
+  const comments = document.getElementById('ig-comments').value;
+  const cat = document.getElementById('ig-cat').value;
+  const extra = document.getElementById('ig-extra').value;
+
+  let eng = '';
+  if (followers && likes) {
+    const er = ((+likes + (+comments||0)) / +followers * 100).toFixed(2);
+    eng = `계산된 참여율: ${er}%`;
+  }
+
+  const prompt = `당신은 인플루언서 마케팅 전문가입니다. 다음 인스타그램 계정을 분석하고 마케팅 리포트를 JSON으로 작성하세요.
+
+계정: ${acct}
+팔로워 수: ${followers || '미입력'}
+평균 좋아요: ${likes || '미입력'}
+평균 댓글: ${comments || '미입력'}
+${eng}
+카테고리: ${cat}
+추가 정보: ${extra || '없음'}
+
+입력된 정보를 바탕으로 분석하고, 없는 정보는 카테고리와 계정명을 기반으로 합리적으로 추정하세요.
+반드시 아래 JSON 형식으로만 응답하세요:
+{
+  "results": [
+    {
+      "name": "${acct}",
+      "handle": "${acct}",
+      "platform": "인스타그램",
+      "category": "${cat}",
+      "followers": "${followers || '미입력'}",
+      "engagement": "계산 또는 추정값",
+      "growth": "추정 성장률",
+      "avgViews": "추정 도달수",
+      "fitScore": 숫자(0-100),
+      "badges": ["뱃지1","뱃지2"],
+      "metrics": [{"label":"지표명","value":"값","sub":"부연"}],
+      "scores": [{"label":"항목","value":숫자}],
+      "aiSummary": "AI 분석 요약 3~4문장",
+      "audience": "타깃 오디언스 분석",
+      "collab": "협업 전략 제안",
+      "cost": "예상 협업 비용 가이드"
+    }
+  ],
+  "summary": "분석 요약"
+}`;
+
+  try {
+    const text = await callClaude(prompt);
+    const clean = text.replace(/```json|```/g, '').trim();
+    const data = JSON.parse(clean);
+    showResults(data);
+  } catch(e) {
+    showError('오류: ' + e.message);
+  }
+}
+
+const avatarColors = [
+  {bg:'#1a2e20',c:'#6ee7b7'},
+  {bg:'#1e2a3a',c:'#60a5fa'},
+  {bg:'#2e1a2a',c:'#f9a8d4'},
+  {bg:'#2a2a1a',c:'#fbbf24'},
+  {bg:'#2a1a1a',c:'#f87171'}
+];
+
+function showResults(data) {
+  document.getElementById('loading-wrap').classList.add('hidden');
+  const wrap = document.getElementById('results-wrap');
+  const list = document.getElementById('result-list');
+  list.innerHTML = '';
+  document.getElementById('result-meta').textContent = data.summary || (data.results.length + '개 결과');
+  data.results.forEach((d, i) => {
+    const ac = avatarColors[i % avatarColors.length];
+    const initials = d.name.substring(0, 2);
+    const fitColor = d.fitScore >= 90 ? '#6ee7b7' : d.fitScore >= 75 ? '#60a5fa' : '#fbbf24';
+    const div = document.createElement('div');
+    div.className = 'result-card';
+    div.innerHTML = `
+      <div class="rc-head">
+        <div class="avatar" style="background:${ac.bg};color:${ac.c}">${initials}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:14px;font-weight:500">${d.name}</span>
+            <span style="font-size:12px;color:var(--text-muted)">${d.handle}</span>
+            ${(d.badges||[]).map(b => `<span class="badge b-green">${b}</span>`).join('')}
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${d.platform} · ${d.category}</div>
+        </div>
+        <div style="text-align:center;flex-shrink:0">
+          <div style="font-size:24px;font-weight:700;color:${fitColor};font-family:'DM Mono',monospace">${d.fitScore}</div>
+          <div style="font-size:10px;color:var(--text-muted)">적합도</div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-box-label">팔로워</div><div class="stat-box-val">${d.followers}</div></div>
+        <div class="stat-box"><div class="stat-box-label">참여율</div><div class="stat-box-val">${d.engagement}</div></div>
+        <div class="stat-box"><div class="stat-box-label">월 성장</div><div class="stat-box-val">${d.growth}</div></div>
+        <div class="stat-box"><div class="stat-box-label">평균 조회</div><div class="stat-box-val">${d.avgViews}</div></div>
+      </div>
+      <div class="ai-insight"><div class="ai-label">AI 요약</div>${d.aiSummary}</div>
+      <div class="action-row">
+        <button class="btn-sm" onclick="showReport(${i}, window._results)">상세 리포트 보기</button>
+        <button class="btn-sm" onclick="copyProposal('${d.name}', '${d.handle}')">협업 제안서 초안 복사</button>
+      </div>`;
+    list.appendChild(div);
+  });
+  window._results = data.results;
+  wrap.classList.remove('hidden');
+}
+
+function showReport(i, results) {
+  const d = results[i];
+  currentReportData = d;
+  const ac = avatarColors[i % avatarColors.length];
+  const rep = document.getElementById('rep-avatar');
+  rep.style.background = ac.bg; rep.style.color = ac.c;
+  rep.textContent = d.name.substring(0, 2);
+  document.getElementById('rep-name').textContent = d.name;
+  document.getElementById('rep-handle').textContent = d.handle + ' · ' + d.platform + ' · ' + d.category;
+  document.getElementById('rep-badges').innerHTML = (d.badges||[]).map(b => `<span class="badge b-green" style="margin-right:4px">${b}</span>`).join('');
+  document.getElementById('rep-metrics').innerHTML = (d.metrics||[]).map(m =>
+    `<div class="metric-card"><div class="metric-label">${m.label}</div><div class="metric-val">${m.value}</div><div class="metric-sub">${m.sub||''}</div></div>`
+  ).join('');
+  document.getElementById('rep-scores').innerHTML = (d.scores||[]).map(s =>
+    `<div class="score-bar-wrap"><span class="score-lbl">${s.label}</span><div class="score-bar-bg"><div class="score-bar-fill" style="width:${s.value}%"></div></div><span class="score-v">${s.value}</span></div>`
+  ).join('');
+  document.getElementById('rep-ai').innerHTML = `<div class="ai-label">종합 의견</div>${d.aiSummary}`;
+  document.getElementById('rep-audience').innerHTML = `<div class="ai-label">오디언스 분석</div>${d.audience}`;
+  document.getElementById('rep-collab').innerHTML = `<div class="ai-label">협업 전략</div>${d.collab}`;
+  document.getElementById('rep-cost').innerHTML = `<div class="ai-label">비용 가이드</div>${d.cost}`;
+  document.getElementById('report-wrap').classList.remove('hidden');
+  document.getElementById('report-wrap').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeReport() { document.getElementById('report-wrap').classList.add('hidden'); }
+
+function copyReport() {
+  if (!currentReportData) return;
+  const d = currentReportData;
+  const text = `[인플루언서 리포트] ${d.name} (${d.handle})\n플랫폼: ${d.platform} | 카테고리: ${d.category}\n팔로워: ${d.followers} | 참여율: ${d.engagement} | 적합도: ${d.fitScore}/100\n\nAI 분석:\n${d.aiSummary}\n\n타깃 오디언스:\n${d.audience}\n\n협업 전략:\n${d.collab}\n\n예상 비용:\n${d.cost}`;
+  navigator.clipboard.writeText(text).then(() => alert('리포트가 클립보드에 복사되었습니다'));
+}
+
+function copyProposal(name, handle) {
+  const text = `안녕하세요, ${name}님 (${handle})\n\n저희 브랜드와의 협업을 제안드리고 싶어 연락드립니다.\n\n[브랜드명]에서 [제품/서비스]를 운영 중인데, ${name}님의 콘텐츠 스타일이 저희 브랜드와 잘 맞을 것 같아 협업을 문의드립니다.\n\n협업 내용 및 조건에 대해 이야기 나눠볼 수 있을까요?\n\n감사합니다.`;
+  navigator.clipboard.writeText(text).then(() => alert('협업 제안서 초안이 클립보드에 복사되었습니다'));
+}
+
+// Init
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = sessionStorage.getItem('ant_key');
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('api-key-input').value = saved;
+    document.getElementById('api-notice').classList.add('hidden');
+    document.getElementById('app-content').classList.remove('hidden');
+  }
+});
+</script>
+</body>
+</html>
